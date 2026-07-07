@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "license": "MIT",
   "description": "Office TV display: is there a Bay Area World Cup match today, and when does the Caltrain crush hit?",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/danahmadi/bay-cup-caltrain.git"
+  },
+  "homepage": "https://github.com/danahmadi/bay-cup-caltrain#readme",
   "scripts": {
     "dev": "vercel dev",
     "deploy": "vercel --prod"
