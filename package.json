@@ -1,0 +1,13 @@
+{
+  "name": "bay-cup-caltrain",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Office TV display: is there a Bay Area World Cup match today, and when does the Caltrain crush hit?",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

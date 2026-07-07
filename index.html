@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Cup Caltrain Watch</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚽</text></svg>" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #1a1a1a;
+      background: #f4f3ef;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .wrap {
+      margin: auto;
+      width: 100%;
+      max-width: 1200px;
+      padding: 4vh 6vw 24vh;
+      text-align: center;
+    }
+
+    .eyebrow {
+      font-size: clamp(0.8rem, 1.6vw, 1.1rem);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #8a8a82;
+      font-weight: 600;
+      margin-bottom: 2.5vh;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: clamp(0.7rem, 1.4vw, 1rem);
+      height: clamp(0.7rem, 1.4vw, 1rem);
+      border-radius: 50%;
+      margin-right: 0.5em;
+      vertical-align: middle;
+      background: #2a8a5c;
+    }
+    body[data-state="match"] .status-dot,
+    body[data-state="crush"] .status-dot,
+    body[data-state="live"] .status-dot { background: #e8662b; }
+
+    .headline {
+      font-size: clamp(1.7rem, 4.2vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.1;
+      margin-bottom: 1vh;
+    }
+    .subhead {
+      font-size: clamp(1rem, 2.2vw, 1.55rem);
+      color: #666;
+      font-weight: 500;
+      margin-bottom: 4vh;
+    }
+
+    .countdown-num {
+      font-size: clamp(2.8rem, 11vw, 8.5rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .countdown-label {
+      font-size: clamp(0.95rem, 2.2vw, 1.55rem);
+      color: #777;
+      font-weight: 600;
+      margin-top: 1vh;
+    }
+
+    /* timeline */
+    .bar-block { margin-top: 5.5vh; position: relative; padding-top: 4vh; }
+    .bar-track {
+      position: relative;
+      height: clamp(1.6rem, 3.4vw, 2.8rem);
+      background: #e3e1da;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .zone { position: absolute; top: 0; bottom: 0; }
+    .zone-crush {
+      background: repeating-linear-gradient(45deg, #e8662b, #e8662b 14px, #d9591f 14px, #d9591f 28px);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .zone-enroute { background: #f2c16b; }
+    .zone-crush .band-lab {
+      color: #fff; font-weight: 800;
+      font-size: clamp(0.65rem, 1.4vw, 1rem);
+      letter-spacing: 0.08em; text-transform: uppercase;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.3); white-space: nowrap; padding: 0 0.6em;
+    }
+    .bar-elapsed {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      background: rgba(35,35,35,0.20);
+      transition: width 0.6s ease;
+    }
+    .train-tick {
+      position: absolute; top: 50%;
+      width: 4px; height: 60%;
+      transform: translate(-50%, -50%);
+      background: rgba(255,255,255,0.9);
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.18);
+      z-index: 2;
+    }
+    .ko-marker {
+      position: absolute; top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 4; font-size: clamp(1rem, 2.2vw, 1.6rem); line-height: 1;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35));
+      pointer-events: none;
+    }
+    .bar-axis { position: relative; height: 2.6vh; margin-top: 1.4vh; }
+    .bar-axis .lab {
+      position: absolute; transform: translateX(-50%);
+      font-size: clamp(0.72rem, 1.4vw, 1.05rem);
+      color: #999; font-weight: 600; white-space: nowrap;
+    }
+    .bar-now {
+      position: absolute; top: 0; z-index: 5;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center;
+      transition: left 0.6s ease; pointer-events: none;
+    }
+    .bar-now .lab {
+      font-size: clamp(0.7rem, 1.4vw, 1.05rem);
+      font-weight: 800; color: #1a1a1a;
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .bar-now .caret {
+      width: 0; height: 0;
+      border-left: 7px solid transparent; border-right: 7px solid transparent;
+      border-top: 9px solid #1a1a1a; margin-top: 0.3em;
+    }
+
+    .summary {
+      margin-top: 3.2vh;
+      font-size: clamp(0.95rem, 2vw, 1.4rem);
+      color: #555; font-weight: 500;
+    }
+    .summary b { color: #c2541f; }
+
+    /* match strip */
+    .strip {
+      position: fixed; bottom: 5.5vh; left: 0; right: 0;
+      display: flex; justify-content: center; gap: clamp(0.5rem, 2vw, 1.8rem);
+    }
+    .mc {
+      display: flex; flex-direction: column; align-items: center; gap: 0.35em;
+      min-width: clamp(3.2rem, 9vw, 6rem);
+      padding: 1.2vh 0.8vw; border-radius: 0.9rem;
+      cursor: pointer; transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .mc:hover { background: rgba(0,0,0,0.06); }
+    .mc.selected {
+      background: rgba(0,0,0,0.09);
+      box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35);
+      transform: translateY(-2px);
+    }
+    .mc.past { opacity: 0.4; }
+    .mc.selected { opacity: 1; }
+    .mc .d {
+      font-size: clamp(0.62rem, 1.3vw, 0.95rem);
+      text-transform: uppercase; letter-spacing: 0.08em;
+      color: #999; font-weight: 700;
+    }
+    .mc .flags { font-size: clamp(1rem, 2.4vw, 1.8rem); line-height: 1; }
+    .mc .ko { font-size: clamp(0.6rem, 1.2vw, 0.9rem); color: #888; font-weight: 600; }
+
+    .footer {
+      position: fixed; bottom: 2vh; left: 0; right: 0; text-align: center;
+      font-size: clamp(0.68rem, 1.3vw, 0.95rem); color: #aaa;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body data-state="loading">
+  <main class="wrap">
+    <div class="eyebrow" id="eyebrow">San Francisco Bay Area Stadium · Santa Clara</div>
+    <h1 class="headline" id="headline">Loading matches…</h1>
+    <div class="subhead" id="subhead"></div>
+
+    <div id="counter" class="hidden">
+      <div class="countdown-num" id="countNum">—</div>
+      <div class="countdown-label" id="countLabel"></div>
+
+      <div class="bar-block">
+        <div class="bar-now" id="barNow" style="left:0%">
+          <span class="lab">now</span><span class="caret"></span>
+        </div>
+        <div class="bar-track">
+          <div class="zone zone-crush" id="zoneCrush"><span class="band-lab">Caltrain crush</span></div>
+          <div class="zone zone-enroute" id="zoneEnroute"></div>
+          <div class="bar-elapsed" id="barElapsed"></div>
+          <div class="ticks" id="ticks"></div>
+          <div class="ko-marker" id="koMarker" title="Kickoff">⚽</div>
+        </div>
+        <div class="bar-axis" id="barAxis"></div>
+      </div>
+
+      <div class="summary" id="summary"></div>
+    </div>
+  </main>
+
+  <div class="strip" id="strip"></div>
+  <div class="footer" id="footer">World Cup Caltrain Watch</div>
+
+  <script>
+    const REFRESH_MS = 5 * 60 * 1000;
+    const RELOAD_MS = 60 * 60 * 1000;
+    const $ = (id) => document.getElementById(id);
+
+    let latest = null;
+    let selectedIndex = 0;
+    let current = null;
+
+    function clockTime(ms) {
+      return new Date(ms).toLocaleTimeString("en-US", {
+        hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles",
+      });
+    }
+    function clockHour(ms) {
+      return new Date(ms).toLocaleTimeString("en-US", {
+        hour: "numeric", timeZone: "America/Los_Angeles",
+      });
+    }
+    function fmtRemaining(ms) {
+      const totalMin = Math.max(0, Math.floor(ms / 60000));
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+      return `${m}m`;
+    }
+
+    function buildModel(match) {
+      const kickoffMs = new Date(match.kickoffISO).getTime();
+      const trains = match.trains.map((t) => ({
+        depMs: new Date(t.depISO).getTime(),
+        arrMs: new Date(t.arrISO).getTime(),
+        dep: t.dep, arr: t.arr, route: t.route,
+      }));
+      const crushStartMs = trains.length ? trains[0].depMs : kickoffMs - 2 * 3600000;
+      const crushEndMs = trains.length ? trains[trains.length - 1].depMs : kickoffMs - 3600000;
+      return {
+        match, kickoffMs, trains, crushStartMs, crushEndMs,
+        axisStart: crushStartMs - 30 * 60000,
+        axisEnd: kickoffMs + 20 * 60000,
+        isToday: match.isToday,
+      };
+    }
+    function pct(m, t) { return ((t - m.axisStart) / (m.axisEnd - m.axisStart)) * 100; }
+    function clampPct(p) { return Math.max(0, Math.min(100, p)); }
+
+    function buildTimeline(m) {
+      const cs = clampPct(pct(m, m.crushStartMs));
+      const ce = clampPct(pct(m, m.crushEndMs));
+      const ko = clampPct(pct(m, m.kickoffMs));
+
+      $("zoneCrush").style.left = cs + "%";
+      $("zoneCrush").style.width = (ce - cs) + "%";
+      $("zoneEnroute").style.left = ce + "%";
+      $("zoneEnroute").style.width = (ko - ce) + "%";
+      $("koMarker").style.left = ko + "%";
+      $("koMarker").title = "Kickoff " + clockTime(m.kickoffMs);
+
+      // train ticks
+      const ticks = $("ticks");
+      ticks.innerHTML = "";
+      for (const t of m.trains) {
+        const el = document.createElement("div");
+        el.className = "train-tick";
+        el.style.left = pct(m, t.depMs) + "%";
+        el.title = `Train: ${t.dep} from SF → ${t.arr} Mtn View (${t.route})`;
+        ticks.appendChild(el);
+      }
+
+      // hour labels
+      const axis = $("barAxis");
+      axis.innerHTML = "";
+      const first = new Date(m.axisStart);
+      first.setMinutes(0, 0, 0);
+      let t = first.getTime();
+      if (t < m.axisStart) t += 3600000;
+      for (; t <= m.axisEnd; t += 3600000) {
+        const lab = document.createElement("div");
+        lab.className = "lab";
+        lab.textContent = clockHour(t);
+        lab.style.left = pct(m, t) + "%";
+        axis.appendChild(lab);
+      }
+    }
+
+    function summaryText(m) {
+      const match = m.match;
+      if (!m.trains.length) return "No southbound pre-match trains found in the window.";
+      const last = m.trains[m.trains.length - 1];
+      return `≈ ${m.trains.length} packed southbound trains from SF · ` +
+        `last train to make kickoff: <b>${last.dep}</b> from SF → ${last.arr} Mtn View (then VTA to the stadium)`;
+    }
+
+    function tick() {
+      if (!current || !current.isToday) return;
+      const m = current;
+      const now = Date.now();
+      $("barNow").style.left = clampPct(pct(m, now)) + "%";
+      $("barElapsed").style.width = clampPct(pct(m, now)) + "%";
+
+      const matchup = `${m.match.flagA} ${m.match.matchup} ${m.match.flagB}`;
+
+      if (now < m.crushStartMs) {
+        document.body.dataset.state = "match";
+        $("headline").innerHTML = '<span class="status-dot"></span>Bay Area World Cup match today';
+        $("subhead").textContent = `${matchup} · kickoff ${m.match.kickoffLabel}`;
+        $("countNum").textContent = fmtRemaining(m.crushStartMs - now);
+        $("countLabel").textContent = "until the Caltrain crush builds";
+      } else if (now < m.crushEndMs) {
+        document.body.dataset.state = "crush";
+        $("headline").innerHTML = '<span class="status-dot"></span>Caltrain crush underway';
+        $("subhead").textContent = `${matchup} · SF station & southbound trains are packed`;
+        $("countNum").textContent = fmtRemaining(m.crushEndMs - now);
+        $("countLabel").textContent = "until the last train that makes kickoff";
+      } else if (now < m.kickoffMs) {
+        document.body.dataset.state = "crush";
+        $("headline").innerHTML = '<span class="status-dot"></span>Riders en route to the stadium';
+        $("subhead").textContent = `${matchup} · last SF trains have left; crowds transferring via VTA`;
+        $("countNum").textContent = fmtRemaining(m.kickoffMs - now);
+        $("countLabel").textContent = "until kickoff";
+      } else if (now < m.kickoffMs + 2.75 * 3600000) {
+        document.body.dataset.state = "live";
+        $("headline").innerHTML = '<span class="status-dot"></span>Match underway';
+        $("subhead").textContent = `${matchup} · return crush expected late tonight after the final whistle`;
+        $("countNum").textContent = "Live";
+        $("countLabel").textContent = "kickoff was " + m.match.kickoffLabel;
+      } else {
+        document.body.dataset.state = "clear";
+        $("headline").innerHTML = '<span class="status-dot"></span>Match over';
+        $("subhead").textContent = `${matchup} · trains should be back to normal`;
+        $("countNum").textContent = "Clear";
+        $("countLabel").textContent = "crush has passed";
+      }
+    }
+
+    function renderStrip() {
+      const el = $("strip");
+      el.innerHTML = "";
+      latest.matches.forEach((mt, i) => {
+        const cell = document.createElement("div");
+        cell.className = "mc" + (mt.isPast && !mt.isToday ? " past" : "") + (i === selectedIndex ? " selected" : "");
+        const d = document.createElement("div");
+        d.className = "d";
+        d.textContent = mt.isToday ? "Today" : `${mt.weekdayShort} ${mt.dateLabel}`;
+        const flags = document.createElement("div");
+        flags.className = "flags";
+        flags.textContent = `${mt.flagA}${mt.flagB}`;
+        const ko = document.createElement("div");
+        ko.className = "ko";
+        ko.textContent = mt.kickoffLabel;
+        cell.append(d, flags, ko);
+        cell.addEventListener("click", () => {
+          selectedIndex = i;
+          renderStrip();
+          renderSelected();
+        });
+        el.appendChild(cell);
+      });
+    }
+
+    function renderSelected() {
+      const mt = latest.matches[selectedIndex];
+      current = buildModel(mt);
+      $("counter").classList.remove("hidden");
+      buildTimeline(current);
+      $("summary").innerHTML = summaryText(current);
+
+      if (mt.isToday) {
+        $("barNow").style.display = "";
+        $("barElapsed").style.display = "";
+        tick();
+      } else {
+        $("barNow").style.display = "none";
+        $("barElapsed").style.display = "none";
+        const matchup = `${mt.flagA} ${mt.matchup} ${mt.flagB}`;
+        const dayLabel = `${mt.weekday}, ${mt.dateLabel}`;
+        document.body.dataset.state = mt.isPast ? "clear" : "match";
+        $("headline").innerHTML = '<span class="status-dot"></span>' + dayLabel;
+        $("subhead").textContent = `${matchup} · ${mt.stage}`;
+        $("countNum").textContent = mt.kickoffLabel;
+        $("countLabel").textContent = mt.isPast ? "kicked off" : "kickoff";
+      }
+    }
+
+    function render(data) {
+      // Only show today + upcoming matches (today on the far left).
+      const upcoming = data.matches.filter((m) => m.isToday || !m.isPast);
+      const list = upcoming.length ? upcoming : data.matches.slice(-1);
+      latest = { ...data, matches: list };
+
+      if (!initialized) {
+        let idx = list.findIndex((m) => m.isToday);
+        if (idx === -1) idx = 0;
+        selectedIndex = idx;
+        initialized = true;
+      }
+      if (selectedIndex < 0 || selectedIndex >= list.length) selectedIndex = 0;
+
+      $("eyebrow").textContent = data.venue;
+      renderStrip();
+      renderSelected();
+
+      const updated = new Date(data.generatedAt);
+      $("footer").textContent =
+        `Caltrain → Mountain View → VTA · tap a match to preview · updated ${updated.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: data.timezone })}`;
+    }
+
+    function renderError() {
+      document.body.dataset.state = "loading";
+      $("headline").textContent = "Schedule unavailable";
+      $("subhead").textContent = "Couldn't load match data. Retrying shortly…";
+      $("counter").classList.add("hidden");
+      $("strip").innerHTML = "";
+    }
+
+    let initialized = false;
+    async function load() {
+      try {
+        const res = await fetch("/api/worldcup", { cache: "no-store" });
+        if (!res.ok) throw new Error("bad response");
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        render(data);
+      } catch (e) {
+        renderError();
+      }
+    }
+
+    load();
+    setInterval(tick, 1000);
+    setInterval(load, REFRESH_MS);
+    setTimeout(() => location.reload(), RELOAD_MS);
+  </script>
+</body>
+</html>
